@@ -1,0 +1,129 @@
+"""
+
+--- WORD CHAIN (Last Update : 16/06/2024 17:36) ---
+
+Rules of the game :
+    - The first player picks a word or the game chooses one randomly.
+    - The next player must say a word that begins with the last letter of the previous word.
+    - A word can only be used once.
+    - A player loses when they are unable to find a word, or fails to say a word within 10 seconds (15 seconds in Multiplayer).
+    
+"""
+
+import random
+import time
+from colorama import Fore, Back, Style
+
+with open('dico.txt', 'r', encoding='utf-8') as f:
+  file_content = f.read().lower()
+
+nbplayers = ''
+
+solo = 1
+
+nameplayers = []
+usedwords = []
+previousword = ""
+eliminatedplayers = []
+
+# Takes a random word for the first player
+previousword = random.choice(file_content.split())
+
+## BEFORE STARTING --------------------------------
+
+nbplayers = int(input("Number of Players?\n>> "))
+
+for i in range(nbplayers):
+  print('Player', i + 1, 'write your name :')
+  nameplayers.append(input('>> '))
+print()
+
+pick = input(
+    'Choose a word to begin with or let the randomness choose? (1 = Pick | 0 = Random Word)\n>> '
+)
+if pick == '1':
+  previousword = input('Choose a word to begin with :\n>> ').lower()
+
+## GAME ON --------------------------------
+print()
+print(Fore.LIGHTYELLOW_EX + 'First word :',
+      previousword.upper() + Style.RESET_ALL)
+
+if nbplayers == 1:
+  while solo == 1:
+    print('-v-', nameplayers[i], 'write a word (You have 10s) -v-')
+    start_time = time.time()
+    word = input('>> ').lower()
+    end_time = time.time()
+    print(Fore.BLUE + str(end_time - start_time), 's' + Style.RESET_ALL)
+    if end_time - start_time > 10:
+      print(Fore.MAGENTA + 'Too slow!' + Style.RESET_ALL)
+      print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+      solo = 0
+    elif word not in file_content:
+      print(Fore.MAGENTA + "This word doesn't exist" + Style.RESET_ALL)
+      print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+      solo = 0
+    elif word in usedwords:
+      print(Fore.MAGENTA + 'This word was already used' + Style.RESET_ALL)
+      print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+      solo = 0
+    elif word[0] == previousword[-1]:
+      usedwords.append(word)  # Add word to the list
+      previousword = word
+    else:
+      print(Fore.MAGENTA + "This word doesn't start with the letter",
+            previousword[-1].upper() + Style.RESET_ALL)
+      print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+      solo = 0
+    print()
+  print('-- Results --')
+  print(Fore.LIGHTMAGENTA_EX + 'Number of used words : ' +
+        str(len(usedwords)) + Style.RESET_ALL)
+  print(Fore.LIGHTGREEN_EX + 'Used words : ' + str(usedwords) +
+        Style.RESET_ALL)
+  print(Fore.LIGHTRED_EX + 'Lost on : ' + previousword[-1].upper(), '/',
+        previousword.upper() + Style.RESET_ALL)
+
+if nbplayers > 1:
+  while len(nameplayers) > 1:
+    for i in range(len(nameplayers)):
+      if len(nameplayers) - len(eliminatedplayers) > 1:
+        print(Fore.LIGHTGREEN_EX + 'Turns :',
+              str(nameplayers) + Style.RESET_ALL)
+        print('-v-', nameplayers[i], 'write a word (You have 15s) -v-')
+        start_time = time.time()
+        word = input('>> ').lower()
+        end_time = time.time()
+        print(Fore.LIGHTBLUE_EX + str(end_time - start_time),
+              's' + Style.RESET_ALL)
+        if end_time - start_time > 15:
+          print(Fore.MAGENTA + 'Too slow!' + Style.RESET_ALL)
+          print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+          eliminatedplayers = eliminatedplayers + [nameplayers[i]]
+        elif word not in file_content:
+          print(Fore.MAGENTA + "This word doesn't exist" + Style.RESET_ALL)
+          print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+          eliminatedplayers = eliminatedplayers + [nameplayers[i]]
+        elif word in usedwords:
+          print(Fore.MAGENTA + 'This word was already used' + Style.RESET_ALL)
+          print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+          eliminatedplayers = eliminatedplayers + [nameplayers[i]]
+        elif word[0] == previousword[-1]:
+          usedwords.append(word)  # Add word to the list
+          previousword = word
+        else:
+          print(Fore.MAGENTA + "This word doesn't start with the letter",
+                previousword[-1].upper() + Style.RESET_ALL)
+          print(Fore.RED + 'Lost!' + Style.RESET_ALL)
+          eliminatedplayers = eliminatedplayers + [nameplayers[i]]
+        print()
+    for i in range(len(eliminatedplayers)):
+      nameplayers.remove(eliminatedplayers[i])
+    eliminatedplayers = []
+  print()
+  print('-- Winner :', nameplayers[0], '--')
+  print(Fore.LIGHTMAGENTA_EX + 'Number of used words : ' +
+        str(len(usedwords)) + Style.RESET_ALL)
+  print(Fore.LIGHTGREEN_EX + 'Used words : ' + str(usedwords) +
+        Style.RESET_ALL)
