@@ -1,0 +1,1729 @@
+print('>> Version 17/08/2024 <<\n')
+"""
+-- [HOMEMADE] BUCKSHOT ROULETTE : LIVE || Update : 17/08/2024 --
+
+>Fixed "Liveshell" & "Blankshell" appearing in P2's objects
+
+----------------------------------------------------------------
+
+Update : 12/08/2024
+
+>Can now continue an unfinished game
+>Fixed Surgery putting P1 out of Sudden Death when P2 uses it
+
+>>"Liveshell" & "Blankshell" : Temporarily only available in Genie
+
+----------------------------------------------------------------
+
+Update : 08/08/2024
+
+>Put Katana in a different color
+
+----------------------------------------------------------------
+
+Update : 02/07/2024
+
+>Players' States (have been reworked in Python) and show under the Players' objects
+>Be able to choose who goes first
+>Balanced Mode for P1
+>Game shows how much Lives are left for each Players (So you don't have to count if you're playing with more than 4 lives)
+>Can remove Original items from the list of items
+
+-- New Stack Gamemode --
+>Be able to use Handsaws, Handcuffs and other items multiple times (Most items will last active longer)
+
+-- NEW CUSTOMS OBJECTS GAMEMODE --
+>>RVLP (Return To The Past) : Return to the First Shell | Teleio
+>>Surgery : Only appears in Sudden Death, Rare item that gives you one Health and removes you from Sudden Death | Ayauri
+>>Sniper : Like Handsaw, but it removes 3 lives instead. You can't combine with itself or Handsaw | Teleio
+>>Hyperrevert : Like Inverter, except that it inverts every shells | FLF2
+>>7 Card : Uno Card, switches every items between both players | AZ0x
+>>X-Ray : Like Magnifier, but it reveals every shells instead | FLF2
+>>Water : Rare, makes you win 1 maximum life | FLF2
+>>Violetage : Armor that lasts one turn, cancels damage, and breaks after being shot at it | FLF2
+>>Objectusdeletus : Like Adrenaline, except that you delete 2 objects from your Opponent | FLF2
+>>Liveshell : Add a Live Shell at the end of the Shotgun | AZ0x
+>>Blankshell : Add a Live Shell at the end of the Shotgun | AZ0x
+>>Vampire : Lasts for a turn, gains the health that the Opponent lost from you | Teleio
+>>Dice : Lasts until the next Player shot on the Opponent, Critical Hit effect that removes one more Health like Handsaw, except that it 1/6 chances for it to
+         happen. Everytime you use a dice, chances increase by 1/6 (So if you use it 6 times, you'll have a 100% Critical Hit chance) | Teleio
+>>Katana : Shotgun Alternative, removes 2 lives to the Opponent if the current and next shells are live. Of course, it removes both shells if it hits, else
+           you lose your turn | FLF2
+>>Shadowboxing : Tik Tok Trend and Rare item, if you guess the current shell, your Opponent loses a life ; If you guess the current and next shell, your Opponent loses all his lives and goes into Sudden Death (Except if it's disabled, then the Opponent will lose 1/2 his lives) ; And if you guess the current and the next 2 shells, you Knock your Opponent Out | TaikoTaya
+>>Genie : Like Adrenaline, except that you choose 3 new objects to gain (Some custom items are so good that you can't wish for them).
+
+
+----------------------------------------------------------------
+
+Update : 29/06/2024
+
+>Changed Medicine's probability to heal : 50% -> 60% -> 66%
+>Can change the Number of Maximum Items
+>Fix where it didn't say how to cancel the Shotgun with P2
+>You can finally start in Sudden Death if you begin with 0 Healthbars
+>You can finally use the Balanced Gamemode with 0 items for P1
+>Minors stuffs change
+
+----------------------------------------------------------------
+
+Update : 28/06/2024 (Fuck it has been a month already)
+
+>English Patch Notes xd
+>The Bullets Indicator shows the current Shell's Position aswell
+>Game shows both players' items on every player's turn
+>Game shows when a turn ends
+>Other random stuff
+
+-- NEW STEAM ITEMS GAMEMODE --
+>>Inverter -- A device that switches the current shell's "polarity" (Exemple : The current live shell becomes blank)
+>>Medicine -- A box of Medicine that has a 50/50 chance to restore two lives, or else you'll lose a life from an Expired Medicine.
+>>Phone -- A burner phone, which tells whether a random shell, is live or blank, and its position in the chamber (Exemple : The fourth shell in the gun is blank)
+>>Adrenaline -- An injection of adrenaline, which allows the user to steal one of the opponent's items, using it immediately.
+
++ Added a balanced Gamemode where the Player 2 has one more item than Player 1
+"""
+
+import random
+from colorama import Fore, Back, Style
+
+p1name = 'P1'
+p1alive = 1
+p1choice = ''
+p1life = 4
+p1maxlife = p1life
+p1sd = 0
+p1state = []
+p1turn = 1
+p1items = []
+p1dice = 0
+p1second = 0
+
+p2name = 'P2'
+p2alive = 1
+p2choice = ''
+p2life = 4
+p2maxlife = p2life
+p2sd = 0
+p2state = []
+p2turn = 0
+p2items = []
+p2dice = 0
+p2second = 1
+
+nextround = 0
+bulletturn = 1
+bulletmax = 9
+numlive = 0
+numblank = 0
+
+bullets = []
+
+game = 1
+continuegame = 0
+
+cbgame = 0
+bulletsdm = 0
+bulletsdmchoice = ''
+dmitems = 0
+dmitemschoice = ''
+statedmchoice = ''
+#enableitems = 1 # Unused
+basicitems = 1
+steamitems = 0
+customitems = 0
+hphandicap = 0
+enablesd = 1
+itemsnb = 4
+maxitems = 8
+showbullets = 0
+balanced = 0
+stacked = 0
+
+## Functions
+
+
+def newRound():
+    global bulletmax
+    global bullets
+    global numlife
+    global numblank
+    global bulletturn
+    global bulletsdmchoice
+
+    newItemsP1()
+    newItemsP2()
+
+    bullets = []
+    bulletmax = random.randint(2, 9)
+
+    if bulletsdm == 1:
+        while bulletsdmchoice != 'Stop':
+            bulletsdmchoice = input(Fore.YELLOW + 'What do you want to add?\n("Live", "Blank" | "Stop")\n> ')
+            if bulletsdmchoice == 'Live':
+                bullets = bullets + ['live']
+            elif bulletsdmchoice == 'Blank':
+                bullets = bullets + ['blank']
+            print(bullets, '\n')
+        print(Style.RESET_ALL)
+        bulletmax = len(bullets)
+
+    else:
+        for i in range(1, bulletmax + 1):
+            bullets = bullets + [random.choice(["live", "blank"])]
+
+        if not "live" in bullets:
+            bullets.remove("blank")
+            bullets = bullets + ["live"]
+        if not "blank" in bullets:
+            bullets.remove("live")
+            bullets = bullets + ["blank"]
+    bulletsdmchoice = ''
+
+    numlive = len([tab for tab in bullets if len(tab) == 4])
+    numblank = len([tab for tab in bullets if len(tab) == 5])
+    print()
+    print(Fore.GREEN + "-v-v-v-", numlive, "Live Bullet(s) |", numblank, "Blank Bullet(s) -v-v-v-" + Style.RESET_ALL)
+    print()
+
+    bulletturn = 1
+
+    #print(bullets) #<-------- Devmode
+
+
+def newItemsP1():
+    global p1items
+    global dmitemschoice
+
+    if dmitems == 0 and (basicitems == 1 or steamitems == 1 or customitems == 1):
+        if itemsnb + balanced * p1second > 0:
+            print(Fore.RED + 'New Items for', p1name, ":")
+        itemsroll = []
+        if basicitems == 1:
+            itemsroll = itemsroll + ["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw"]
+        if steamitems == 1:
+            itemsroll = itemsroll + ["Inverter", "Medicine", "Phone", "Adrenaline"]
+        if customitems == 1:
+            itemsroll = itemsroll + ["RVLP", "Sniper", "Hyperrevert", "7", "X-Ray", "Violetage", "Objectusdeletus", "Vampire", "Dice", "Genie"] # ["RVLP", "Sniper", "Hyperrevert", "7", "X-Ray", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Genie"]
+
+            randomitems = random.randint(1, 2)
+            if randomitems == 1 and p1sd == 1 and 'Surgery' not in p1items and p1maxlife != 0 and cbgame == 0:
+                itemsroll = itemsroll + ["Surgery"]
+
+            randomitems = random.randint(1, 2)
+            if randomitems == 1 and 'Healing' in itemsroll:
+                itemsroll = itemsroll + ["Water"]
+
+            randomitems = random.randint(1, 4)
+            if randomitems == 1:
+                itemsroll = itemsroll + ['Shadowboxing']
+
+        if cbgame == 1 and p1sd == 1:
+            if basicitems == 1:
+                itemsroll.remove("Healing")
+                itemsroll = itemsroll + ["Handcuffs", "Magnifier", "Handsaw", "Handsaw"]
+            if steamitems == 1:
+                itemsroll = itemsroll + ["Inverter"]
+            if customitems == 1 and 'Water' in itemsroll:
+                itemsroll.remove('Water')
+
+        for i in range(itemsnb + balanced * p1second):
+            if len(p1items) < maxitems:
+                newobjectp1 = [random.choice(itemsroll)]
+                p1items = p1items + newobjectp1
+                print('-', newobjectp1)
+
+    elif dmitems == 1:
+        while dmitemschoice != 'Stop':
+            dmitemschoice = input(Fore.RED + 'What do you want to add?\n("Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie" | "Random", "Stop")\n*> ')
+            if dmitemschoice == 'Handcuffs':
+                p1items = p1items + ['Handcuffs']
+            elif dmitemschoice == 'Soda':
+                p1items = p1items + ['Soda']
+            elif dmitemschoice == 'Magnifier':
+                p1items = p1items + ['Magnifier']
+            elif dmitemschoice == 'Healing':
+                p1items = p1items + ['Healing']
+            elif dmitemschoice == 'Handsaw':
+                p1items = p1items + ['Handsaw']
+
+            elif dmitemschoice == "Inverter":
+                p1items = p1items + ["Inverter"]
+            elif dmitemschoice == 'Medicine':
+                p1items = p1items + ["Medicine"]
+            elif dmitemschoice == 'Phone':
+                p1items = p1items + ["Phone"]
+            elif dmitemschoice == 'Adrenaline':
+                p1items = p1items + ['Adrenaline']
+
+            elif dmitemschoice == 'RVLP':
+                p1items = p1items + ['RVLP']
+            elif dmitemschoice == 'Surgery':
+                p1items = p1items + ['Surgery']
+            elif dmitemschoice == 'Sniper':
+                p1items = p1items + ['Sniper']
+            elif dmitemschoice == 'Hyperrevert':
+                p1items = p1items + ['Hyperrevert']
+            elif dmitemschoice == '7':
+                p1items = p1items + ['7']
+            elif dmitemschoice == "X-Ray":
+                p1items = p1items + ['X-Ray']
+            elif dmitemschoice == 'Water':
+                p1items = p1items + ['Water']
+            elif dmitemschoice == 'Violetage':
+                p1items = p1items + ['Violetage']
+            elif dmitemschoice == 'Objectusdeletus':
+                p1items = p1items + ['Objectusdeletus']
+            elif dmitemschoice == 'Liveshell':
+                p1items = p1items + ['Liveshell']
+            elif dmitemschoice == 'Blankshell':
+                p1items = p1items + ['Blankshell']
+            elif dmitemschoice == 'Vampire':
+                p1items = p1items + ['Vampire']
+            elif dmitemschoice == 'Dice':
+                p1items = p1items + ['Dice']
+            elif dmitemschoice == 'Shadowboxing':
+                p1items = p1items + ['Shadowboxing']
+            elif dmitemschoice == 'Genie':
+                p1items = p1items + ['Genie']
+
+            elif dmitemschoice == 'Random':
+                p1items = p1items + [random.choice(["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "Adrenaline", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie"])]
+                
+
+            print(p1items, '\n')
+    print(Style.RESET_ALL)
+    dmitemschoice = ''
+
+
+def newItemsP2():
+    global p2items
+    global dmitemschoice
+    global customitems
+
+    if dmitems == 0 and (basicitems == 1 or steamitems == 1 or customitems == 1):
+        if itemsnb + balanced * p2second > 0:
+            print(Fore.BLUE + 'New Items for', p2name, ":")
+        itemsroll = []
+        if basicitems == 1:
+            itemsroll = itemsroll + ["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw"]
+        if steamitems == 1:
+            itemsroll = itemsroll + ["Inverter", "Medicine", "Phone", "Adrenaline"]
+        if customitems == 1:
+            itemsroll = itemsroll + ["RVLP", "Sniper", "Hyperrevert", "7", "X-Ray", "Violetage", 'Objectusdeletus', 'Vampire', 'Dice', 'Genie']
+
+            randomitems = random.randint(1, 2)
+            if randomitems == 1 and p2sd == 1 and 'Surgery' not in p2items and p2maxlife != 0 and cbgame == 0:
+                itemsroll = itemsroll + ["Surgery"]
+
+            randomitems = random.randint(1, 2)
+            if randomitems == 1 and 'Healing' in itemsroll:
+                itemsroll = itemsroll + ["Water"]
+
+            randomitems = random.randint(1, 4)
+            if randomitems == 1:
+                itemsroll = itemsroll + ['Shadowboxing']
+
+        if cbgame == 1 and p2sd == 1:
+            if basicitems == 1:
+                itemsroll.remove("Healing")
+                itemsroll = itemsroll + ["Handcuffs", "Magnifier", "Handsaw", "Handsaw"]
+            if steamitems == 1:
+                itemsroll = itemsroll + ["Inverter"]
+            if customitems == 1 and 'Water' in itemsroll:
+                itemsroll.remove('Water')
+
+        for i in range(itemsnb + balanced * p2second):
+            if len(p2items) < maxitems:
+                newobjectp2 = [random.choice(itemsroll)]
+                p2items = p2items + newobjectp2
+                print('-', newobjectp2)
+
+    elif dmitems == 1:
+        while dmitemschoice != 'Stop':
+            dmitemschoice = input(Fore.BLUE + 'What do you want to add?\n("Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "Adrenaline", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie" | "Random", "Stop")\n*> ')
+            if dmitemschoice == "Handcuffs":
+                p2items = p2items + ["Handcuffs"]
+            elif dmitemschoice == "Soda":
+                p2items = p2items + ["Soda"]
+            elif dmitemschoice == "Magnifier":
+                p2items = p2items + ["Magnifier"]
+            elif dmitemschoice == "Healing":
+                p2items = p2items + ["Healing"]
+            elif dmitemschoice == "Handsaw":
+                p2items = p2items + ["Handsaw"]
+
+            elif dmitemschoice == "Inverter":
+                p2items = p2items + ["Inverter"]
+            elif dmitemschoice == 'Medicine':
+                p2items = p2items + ['Medicine']
+            elif dmitemschoice == "Phone":
+                p2items = p2items + ['Phone']
+            elif dmitemschoice == "Adrenaline":
+                p2items = p2items + ["Adrenaline"]
+
+            elif dmitemschoice == "RVLP":
+                p2items = p2items + ["RVLP"]
+            elif dmitemschoice == "Surgery":
+                p2items = p2items + ["Surgery"]
+            elif dmitemschoice == "Sniper":
+                p2items = p2items + ["Sniper"]
+            elif dmitemschoice == 'Hyperrevert':
+                p2items = p2items + ['Hyperrevert']
+            elif dmitemschoice == '7':
+                p2items = p2items + ['7']
+            elif dmitemschoice == 'X-Ray':
+                p2items = p2items + ['X-Ray']
+            elif dmitemschoice == 'Water':
+                p2items = p2items + ['Water']
+            elif dmitemschoice == 'Violetage':
+                p2items = p2items + ['Violetage']
+            elif dmitemschoice == 'Objectusdeletus':
+                p2items = p2items + ['Objectusdeletus']
+            elif dmitemschoice == 'Liveshell':
+                p2items = p2items + ['Liveshell']
+            elif dmitemschoice == 'Blankshell':
+                p2items = p2items + ['Blankshell']
+            elif dmitemschoice == 'Vampire':
+                p2items = p2items + ['Vampire']
+            elif dmitemschoice == 'Dice':
+                p2items = p2items + ['Dice']
+            elif dmitemschoice == 'Shadowboxing':
+                p2items = p2items + ['Shadowboxing']
+            elif dmitemschoice == 'Genie':
+                p2items = p2items + ['Genie']
+
+            elif dmitemschoice == 'Random':
+                p2items = p2items + [random.choice(["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie"])]
+                
+
+            print(p2items, '\n')
+        print(Style.RESET_ALL)
+        customitems = int(input('Enable Katana?\n(1 = Yes/0 = No)\n>> '))
+    dmitemschoice = ''
+
+
+############################################################################ Before starting
+
+print('------------------   G A M E   S E T T I N G S   ------------------')
+print()
+
+enablesd = int(input("Enable SUDDEN DEATH? (1 by Default)\n(1 = Yes/0 = No)\n/> "))
+bulletsdm = int(input('Enable the Bullets DEBUG MODE? (0 by Default)\n(1 = Yes/0 = No)\n*> '))
+dmitems = int(input('Enable the Items DEBUG MODE? (0 by Default)\n(1 = Yes/0 = No)\n*> '))
+
+if dmitems == 0:
+    maxitems = int(input("MAXIMUM Number of ITEMS per Player (8 by Default) :\n/> "))
+
+    if maxitems <= 0:
+        maxitems = 0
+        itemsnb = 0
+
+    if maxitems > 0:
+        itemsnb = int(input("NUMBER of new ITEMS per ROUND (4 by Default) :\n/> "))
+
+        if maxitems < itemsnb:
+            itemsnb = maxitems
+
+        if itemsnb < maxitems:
+            balanced = int(input("BALANCE Items based on Turns? [Player not going first playing gets one more item than P1] (0 by Default)\n(1 = Yes/0 = No)\n!> "))
+
+        if balanced > 1:
+            balanced = 1
+        elif balanced < 0:
+            balanced = 0
+
+        if balanced == 1 or itemsnb > 0:
+            basicitems = int(input("Enable ORIGINAL Items? (1 by Default)\n(1 = Yes/0 = No)\n>> "))
+            steamitems = int(input('Enable STEAM Items?\n(1 = Yes/0 = No)\n>> '))
+            customitems = int(input('Enable CUSTOM Items? (0 by Default)\n(1 = Yes/0 = No)\n/> '))
+            
+            if basicitems == 0 and steamitems == 0 and customitems == 0:
+                maxitems = 0
+                itemsnb = 0
+                balanced = 0
+
+            if maxitems > 0:
+                stacked = int(input('Be able to STACK Items? (0 by Default)\n(1 = Yes/0 = No)\n/> '))
+
+            if enablesd == 1 and basicitems == 1:
+                cbgame = int(input('REMOVE HEALINGS in SUDDEN DEATH to increase the chances for a COMEBACK? (0 by Default)\n(1 = Yes/0 = No)\n/> '))
+
+showbullets = int(input("SHOW the NUMBERS of LIVE and BLANK bullets in the Shotgun with the current Shell's Number? (0 by Default, but activate if you're a Beginner)\n(1 = Yes/0 = No)\n!> "))
+
+hphandicap = int(input("CHANGE Players' HEALTH? (0 by Default)\n(1 = Yes/0 = No)\n/> "))
+if hphandicap == 1:
+    print()
+    p1maxlife = int(input("// Player 1's MAX Health (4 by Default) : "))
+    p1life = int(input("/ Player 1's HEALTH : "))
+    if p1life > p1maxlife:
+        p1life = p1maxlife
+    if p1life <= 0:
+        if enablesd == 1:
+            p1life = 0
+            p1sd = 1
+        else:
+            p1life = 1
+            if p1maxlife == 0:
+                p1maxlife = 1
+
+    p2maxlife = int(input("\\\ Player 2's MAX Health (4 by Default) : "))
+    p2life = int(input("\\ Player 2's HEALTH : "))
+    if p2life > p2maxlife:
+        p2life = p2maxlife
+    if p2life <= 0:
+        if enablesd == 1:
+            p2life = 0
+            p2sd = 1
+        else:
+            p2life = 1
+            if p2maxlife == 0:
+                p2maxlife = 1
+
+print()
+turns = input('Who goes FIRST? (1 by Default)\n(1 = P1/2 = P2/Other = Random)\n>> ')
+if turns != '1' and turns != '2':
+    turns = random.randint(1, 2)
+if int(turns) == 2:
+    p1turn = 0
+    p2turn = 1
+    p1second = 1
+    p2second = 0
+    print(Fore.BLUE + 'Player 2 will go first.' + Style.RESET_ALL)
+else:
+    print(Fore.RED + 'Player 1 will go first.' + Style.RESET_ALL)
+print()
+p1name = input('--Player 1, INSERT NAME : ')
+p2name = input('--Player 2, INSERT NAME : ')
+
+print()
+continuegame = int(input('Do you want to CONTINUE an UNFINISHED GAME?\n(1 = Yes/0 = No)\n!> '))
+
+if continuegame == 1:
+    print()
+    while dmitemschoice != 'Stop':
+        dmitemschoice = input(Fore.RED + 'Put your items back :\n("Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "Adrenaline", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie" | "Stop")\n*> ')
+        if dmitemschoice == "Handcuffs":
+            p1items = p1items + ["Handcuffs"]
+        elif dmitemschoice == "Soda":
+            p1items = p1items + ["Soda"]
+        elif dmitemschoice == "Magnifier":
+            p1items = p1items + ["Magnifier"]
+        elif dmitemschoice == "Healing":
+            p1items = p1items + ["Healing"]
+        elif dmitemschoice == "Handsaw":
+            p1items = p1items + ["Handsaw"]
+
+        elif dmitemschoice == "Inverter":
+            p1items = p1items + ["Inverter"]
+        elif dmitemschoice == 'Medicine':
+            p1items = p1items + ['Medicine']
+        elif dmitemschoice == "Phone":
+            p1items = p1items + ['Phone']
+        elif dmitemschoice == "Adrenaline":
+            p1items = p1items + ["Adrenaline"]
+
+        elif dmitemschoice == "RVLP":
+            p1items = p1items + ["RVLP"]
+        elif dmitemschoice == "Surgery":
+            p1items = p1items + ["Surgery"]
+        elif dmitemschoice == "Sniper":
+            p1items = p1items + ["Sniper"]
+        elif dmitemschoice == 'Hyperrevert':
+            p1items = p1items + ['Hyperrevert']
+        elif dmitemschoice == '7':
+            p1items = p1items + ['7']
+        elif dmitemschoice == 'X-Ray':
+            p1items = p1items + ['X-Ray']
+        elif dmitemschoice == 'Water':
+            p1items = p1items + ['Water']
+        elif dmitemschoice == 'Violetage':
+            p1items = p1items + ['Violetage']
+        elif dmitemschoice == 'Objectusdeletus':
+            p1items = p1items + ['Objectusdeletus']
+        elif dmitemschoice == 'Liveshell':
+            p1items = p1items + ['Liveshell']
+        elif dmitemschoice == 'Blankshell':
+            p1items = p1items + ['Blankshell']
+        elif dmitemschoice == 'Vampire':
+            p1items = p1items + ['Vampire']
+        elif dmitemschoice == 'Dice':
+            p1items = p1items + ['Dice']
+        elif dmitemschoice == 'Shadowboxing':
+            p1items = p1items + ['Shadowboxing']
+        elif dmitemschoice == 'Genie':
+            p1items = p1items + ['Genie']
+
+        print(p1items, '\n')
+    print(Style.RESET_ALL)
+    dmitemschoice = ''
+    
+    while dmitemschoice != 'Stop':
+        dmitemschoice = input(Fore.BLUE + 'Put your items back :\n("Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw", "Inverter", "Medicine", "Phone", "Adrenaline", "RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice", "Shadowboxing", "Genie" | "Stop")\n*> ')
+        if dmitemschoice == "Handcuffs":
+            p2items = p2items + ["Handcuffs"]
+        elif dmitemschoice == "Soda":
+            p2items = p2items + ["Soda"]
+        elif dmitemschoice == "Magnifier":
+            p2items = p2items + ["Magnifier"]
+        elif dmitemschoice == "Healing":
+            p2items = p2items + ["Healing"]
+        elif dmitemschoice == "Handsaw":
+            p2items = p2items + ["Handsaw"]
+
+        elif dmitemschoice == "Inverter":
+            p2items = p2items + ["Inverter"]
+        elif dmitemschoice == 'Medicine':
+            p2items = p2items + ['Medicine']
+        elif dmitemschoice == "Phone":
+            p2items = p2items + ['Phone']
+        elif dmitemschoice == "Adrenaline":
+            p2items = p2items + ["Adrenaline"]
+
+        elif dmitemschoice == "RVLP":
+            p2items = p2items + ["RVLP"]
+        elif dmitemschoice == "Surgery":
+            p2items = p2items + ["Surgery"]
+        elif dmitemschoice == "Sniper":
+            p2items = p2items + ["Sniper"]
+        elif dmitemschoice == 'Hyperrevert':
+            p2items = p2items + ['Hyperrevert']
+        elif dmitemschoice == '7':
+            p2items = p2items + ['7']
+        elif dmitemschoice == 'X-Ray':
+            p2items = p2items + ['X-Ray']
+        elif dmitemschoice == 'Water':
+            p2items = p2items + ['Water']
+        elif dmitemschoice == 'Violetage':
+            p2items = p2items + ['Violetage']
+        elif dmitemschoice == 'Objectusdeletus':
+            p2items = p2items + ['Objectusdeletus']
+        elif dmitemschoice == 'Liveshell':
+            p2items = p2items + ['Liveshell']
+        elif dmitemschoice == 'Blankshell':
+            p2items = p2items + ['Blankshell']
+        elif dmitemschoice == 'Vampire':
+            p2items = p2items + ['Vampire']
+        elif dmitemschoice == 'Dice':
+            p2items = p2items + ['Dice']
+        elif dmitemschoice == 'Shadowboxing':
+            p2items = p2items + ['Shadowboxing']
+        elif dmitemschoice == 'Genie':
+            p2items = p2items + ['Genie']
+
+        print(p2items, '\n')
+    print(Style.RESET_ALL)
+    dmitemschoice = ''
+
+    while statedmchoice != "Stop":
+        statedmchoice = input(Fore.LIGHTWHITE_EX + 'Put your states back :\n("Handcuffs", "Dizzy", "Handsaw", "Sniper", "[Number]" (Dices), "Armor", "Vampire" | "Stop")\n> ')
+        if statedmchoice == "Handcuffs":
+            p1state = p1state + ["Handcuffs"]
+        elif statedmchoice == "Dizzy":
+            p1state = p1state + ["Dizzy"]
+        elif statedmchoice == "Handsaw":
+            p1state = p1state + ["Handsaw"]
+        elif statedmchoice == "Sniper":
+            p1state = p1state + ["Sniper"]
+        elif len(statedmchoice) < 4 and p1dice == 0:
+            p1state = p1state + [str(int(statedmchoice)) + ' Dices']
+            p1dice = p1dice + int(statedmchoice)
+        elif statedmchoice == "Armor":
+            p1state = p1state + ["Armor"]
+        elif statedmchoice == "Vampire":
+            p1state = p1state + ["Vampire"]
+
+        print(p1state)
+        print()
+    print(Style.RESET_ALL)
+    statedmchoice = ''
+
+    while statedmchoice != "Stop":
+        statedmchoice = input(Fore.LIGHTBLACK_EX + 'Put your states back :\n("Handcuffs", "Dizzy", "Handsaw", "Sniper", "[Number]" (Dices), "Armor", "Vampire" | "Stop")\n> ')
+        if statedmchoice == "Handcuffs":
+            p2state = p2state + ["Handcuffs"]
+        elif statedmchoice == "Dizzy":
+            p2state = p2state + ["Dizzy"]
+        elif statedmchoice == "Handsaw":
+            p2state = p2state + ["Handsaw"]
+        elif statedmchoice == "Sniper":
+            p2state = p2state + ["Sniper"]
+        elif len(statedmchoice) < 4 and p2dice == 0:
+            p2state = p2state + [str(int(statedmchoice)) + ' Dices']
+            p2dice = int(statedmchoice)
+        elif statedmchoice == "Armor":
+            p2state = p2state + ["Armor"]
+        elif statedmchoice == "Vampire":
+            p2state = p2state + ["Vampire"]
+
+        print(p2state)
+        print()
+    print(Style.RESET_ALL)
+    statedmchoice = ''
+
+    bulletturn = int(input("Insert Shell Number :\n>> "))
+    print()
+
+    while bulletsdmchoice != 'Stop' and bulletsdmchoice != "New Round" and bulletsdmchoice != "Full Random":
+        bulletsdmchoice = input(Fore.YELLOW + 'Put the bullets back :\n("Live", "Blank" | "Random", "Full Random", "New Round", "Stop")\n> ')
+        if bulletsdmchoice == 'Live':
+            bullets = bullets + ['live']
+            print(len(bullets), 'Bullet(s)')
+        elif bulletsdmchoice == 'Blank':
+            bullets = bullets + ['blank']
+            print(len(bullets), 'Bullet(s)')
+        elif bulletsdmchoice == 'Random':
+            bullets = bullets + [random.choice(["live", "blank"])]
+            print(len(bullets), 'Bullet(s)')
+            
+        elif bulletsdmchoice == 'Full Random':
+            bulletmax = random.randint(2, 9)
+            for i in range(bulletturn, bulletmax + 1 - len(bullets)):
+                bullets = bullets + [random.choice(["live", "blank"])]
+
+            if not "live" in bullets:
+                bullets.remove("blank")
+                bullets = bullets + ["live"]
+            if not "blank" in bullets:
+                bullets.remove("live")
+                bullets = bullets + ["blank"]
+        elif bulletsdmchoice == 'New Round':
+            continuegame = 0
+        print()
+    print(Style.RESET_ALL)
+    bulletmax = len(bullets)
+    bulletsdmchoice = ''
+
+    turns = input('Who is going NEXT? (1 = P1/2 = P2)\n>> ')
+    if turns != '1' and turns != '2':
+        turns = random.randint(1, 2)
+    if int(turns) == 2:
+        p1turn = 0
+        p2turn = 1
+        print(Fore.BLUE + "Player 2's TURN." + Style.RESET_ALL)
+    else:
+        p1turn = 1
+        p2turn = 0
+        print(Fore.RED + "Player 1's TURN." + Style.RESET_ALL)
+    print()
+
+print()
+print(Fore.RED + '------------------   G A M E   O N  ------------------' + Style.RESET_ALL)
+print()
+
+if continuegame == 0:
+    newRound()
+    nextround = 0
+    
+
+while game == 1:
+    ######## Game Loop
+
+    ## Player 1's Turn
+    while p1turn == 1 and game == 1:
+        if showbullets == 1:
+            showlive = 0
+            showblank = 0
+            for i in range(bulletturn - 1, len(bullets)):
+                if bullets[i] == 'live':
+                    showlive = showlive + 1
+                else:
+                    showblank = showblank + 1
+            print(Fore.CYAN + '~~', showlive, 'Live Bullet(s) |', showblank, 'Blank Bullet(s) ~~' + Style.RESET_ALL)
+            print(Fore.LIGHTBLACK_EX + '~° Shell Number', bulletturn, '/', len(bullets), '°~' + Style.RESET_ALL)
+        ## State Check
+        if "Handcuffs" not in p1state:
+            for i in range(len(p1items)):
+                if 'Dizzy' in p1state:
+                    p1state.remove('Dizzy')
+            print('[' + str(p1life) + '/' + str(p1maxlife) + ']', p1name, "/" * p1life, (p1sd - 1) * (-1) * "--" * enablesd, " | ", (p2sd - 1) * (-1) * "--" * enablesd, "\\" * p2life, p2name, '[' + str(p2life) + '/' + str(p2maxlife) + ']')
+            print(Fore.RED + "Your turn,", p1name + Style.RESET_ALL)
+
+            if customitems == 0:
+                print("Pick an Item : \n-Shotgun \n-Use an Item (Put the Item's Name) :")
+            else:
+                print("Pick an Item : \n-Shotgun \n" + Fore.LIGHTCYAN_EX + "-Katana" + Style.RESET_ALL +"\n-Use an Item (Put the Item's Name) :")
+            
+            print(Fore.RED + str(p1name) + "'s Items :", p1items, '' + Style.RESET_ALL)
+            print(Fore.BLUE + str(p2name) + "'s Items :", p2items, '' + Style.RESET_ALL)
+            print(Fore.LIGHTWHITE_EX + str(p1name) + "'s States :", p1state, '' + Style.RESET_ALL)
+            print(Fore.LIGHTBLACK_EX + str(p2name) + "'s States :", p2state, '' + Style.RESET_ALL)
+            print()
+            p1choice = input('> ')
+        else:
+            print(Fore.RED + "You're Handcuffed,", p1name + Style.RESET_ALL)
+            p1choice = ''
+            p1state.remove('Handcuffs')
+            p1state = p1state + ['Dizzy']
+            p1turn = 0
+
+        ## P1 Shotgun
+        if p1choice == 'Shotgun':
+            p1choice = input("Who do you want to shoot?\n-Opponent\n-Yourself\n-(Other to Cancel)\n\n>> ")
+
+            if p1choice == 'Yourself':
+                if bullets[bulletturn - 1] == 'live':
+                    print("You're aiming at yourself...")
+                    print(Fore.MAGENTA + "You press the trigger and shot yourself with a live bullet." + Style.RESET_ALL)
+
+                    if 'Armor' in p1state:
+                        print(Fore.LIGHTBLACK_EX + "You're armored, you take no damage." + Style.RESET_ALL)
+                    else:
+                        p1life = p1life - 1
+                    p1turn = 0
+
+                    if 'Handsaw' in p1state:
+                        if 'Armor' not in p1state:
+                            p1life = p1life - 1
+                        p1state.remove('Handsaw')
+                    if 'Sniper' in p1state:
+                        if 'Armor' not in p1state:
+                            p1life = p1life - 2
+                        p1state.remove('Sniper')
+
+                    randomdice = random.randint(1, 6)
+                    if p1dice >= randomdice:
+                        if 'Armor' not in p1state:
+                            print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                            p1life = p1life - 1
+                    if str(p1dice) + ' Dices' in p1state:
+                        p1state.remove(str(p1dice) + ' Dices')
+                        p1dice = 0
+                        
+
+                    if p1sd == 1 and 'Armor' not in p1state:
+                        p1alive = 0
+                        game = 0
+                        p1life = 0
+
+                    if 'Armor' in p1state:
+                        p1state.remove('Armor')
+
+                if bullets[bulletturn - 1] == 'blank':
+                    print("You're aiming at yourself...")
+                    print(Fore.YELLOW + "You press the trigger and a blank bullet comes out of the shotgun." + Style.RESET_ALL)
+                    #p1life = p1life - 1
+                    #p1turn = 0
+                
+                bulletturn = bulletturn + 1
+
+            if p1choice == 'Opponent':
+                if bullets[bulletturn - 1] == 'live':
+                    print("You're aiming at your opponent...")
+                    print(Fore.MAGENTA + "You press the trigger and shot your opponent with a live bullet." + Style.RESET_ALL)
+
+                    if 'Armor' in p2state:
+                        print(Fore.LIGHTBLACK_EX + "Your opponent is armored, they take no damage." + Style.RESET_ALL)
+                    else:
+                        p2life = p2life - 1
+
+                        if 'Vampire' in p1state:
+                            p1life = p1life + 1
+                    p1turn = 0
+
+                    if 'Handsaw' in p1state:
+                        if 'Armor' not in p2state:
+                            p2life = p2life - 1
+
+                            if 'Vampire' in p1state:
+                                p1life = p1life + 1
+                        p1state.remove('Handsaw')
+                    if 'Sniper' in p1state:
+                        if 'Armor' not in p2state:
+                            p2life = p2life - 2
+
+                            if 'Vampire' in p1state:
+                                p1life = p1life + 2
+                        p1state.remove('Sniper')
+
+                    if p1life > p1maxlife:
+                        p1life = p1maxlife
+
+                    randomdice = random.randint(1, 6)
+                    if p1dice >= randomdice:
+                        if 'Armor' not in p2state:
+                            print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                            p2life = p2life - 1
+                    if str(p1dice) + ' Dices' in p1state:
+                        p1state.remove(str(p1dice) + ' Dices')
+                        p1dice = 0
+
+                    if p2sd == 1 and 'Armor' not in p2state:
+                        p2alive = 0
+                        game = 0
+                        p2life = 0
+
+                    if 'Armor' in p2state:
+                        p2state.remove('Armor')
+
+                if bullets[bulletturn - 1] == 'blank':
+                    print("You're aiming at your opponent...")
+                    print(Fore.YELLOW + "You press the trigger and a blank bullet comes out of the shotgun." + Style.RESET_ALL)
+                    #p1life = p1life - 1
+                    p1turn = 0
+
+                    if 'Handsaw' in p1state:
+                        p1state.remove('Handsaw')
+                    if 'Sniper' in p1state:
+                        p1state.remove('Sniper')
+
+                    if str(p1dice) + ' Dices' in p1state:
+                        p1state.remove(str(p1dice) + ' Dices')
+                        p1dice = 0
+
+                bulletturn = bulletturn + 1
+
+        ## P1 Katana
+        if p1choice == 'Katana' and customitems == 1:
+            if bullets[bulletturn - 1] == 'live' and bullets[bulletturn] == 'live':
+                print("You swing your Katana at your opponent...")
+                print(Fore.MAGENTA + "Slash!!" + Style.RESET_ALL)
+
+                if 'Armor' in p2state:
+                    print(Fore.LIGHTBLACK_EX + "Your opponent is armored, they take no damage." + Style.RESET_ALL)
+                else:
+                    p2life = p2life - 2
+
+                    if 'Vampire' in p1state:
+                        p1life = p1life + 2
+                p1turn = 0
+
+                if p1life > p1maxlife:
+                    p1life = p1maxlife
+
+                randomdice = random.randint(1, 6)
+                if p1dice >= randomdice:
+                    if 'Armor' not in p2state:
+                        print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                        p2life = p2life - 2
+                if str(p1dice) + ' Dices' in p1state:
+                    p1state.remove(str(p1dice) + ' Dices')
+                    p1dice = 0
+
+                if p2sd == 1 and 'Armor' not in p2state:
+                    p2alive = 0
+                    game = 0
+                    p2life = 0
+
+                if 'Armor' in p2state:
+                    p2state.remove('Armor')
+
+                bulletturn = bulletturn + 2
+
+            elif bullets[bulletturn - 1] != 'live' or bullets[bulletturn] != 'live':
+                print("You swing your Katana at your opponent...")
+                print(Fore.YELLOW + "You missed..." + Style.RESET_ALL)
+                #p1life = p1life - 1
+                p1turn = 0
+                if str(p1dice) + ' Dices' in p1state:
+                    p1state.remove(str(p1dice) + ' Dices')
+                    p1dice = 0
+        
+
+        ## P1 Objects
+        if p1choice in p1items:
+            p1items.remove(p1choice)
+
+            if p1choice == 'Adrenaline':
+                if len(p2items) > 0:
+                    print(Fore.LIGHTGREEN_EX + 'You used Adrenaline. Pick an object to steal from', p2name, '(Except Adrenaline) :' + Style.RESET_ALL)
+                    print(p2items)
+
+                    while p1choice not in p2items or p1choice == 'Adrenaline':
+                        p1choice = input('>> ')
+                    p2items.remove(p1choice)
+                    print()
+                else:
+                    print(Fore.YELLOW + 'You used Adrenaline, but', p2name, 'has no items.' + Style.RESET_ALL)
+
+            if p1choice == 'Healing':
+                if p1sd == 0 and p1life < p1maxlife:
+                    p1life = p1life + 1
+                    print(Fore.GREEN + 'You gained 1 healthbar.' + Style.RESET_ALL)
+                elif p1life == 4:
+                    print(Fore.YELLOW + "You already have maximum health." + Style.RESET_ALL)
+                else:
+                    print(
+                        Fore.YELLOW + "You used the item, but you can't win health because you're in Sudden Death." + Style.RESET_ALL)
+
+            if p1choice == 'Handcuffs':
+                if ('Handcuffs' not in p2state and "Dizzy" not in p2state) or stacked == 1:
+                    p2state = p2state + ["Handcuffs"]
+                    print(Fore.GREEN + 'You put Handcuffs on', p2name, 'and skip their turn.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + "You use the Handcuffs, but it results like one Handcuffs had been used." + Style.RESET_ALL)
+
+            if p1choice == 'Soda':
+                print('You remove the current bullet from the Shotgun...')
+                if bullets[bulletturn - 1] == 'live':
+                    print(Fore.MAGENTA + 'It was a', bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'It was a', bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                bulletturn = bulletturn + 1
+
+            if p1choice == 'Magnifier':
+                print('You check the current bullet in the Shotgun...')
+                if bullets[bulletturn - 1] == 'live':
+                    print(Fore.MAGENTA + "It's a", bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + "It's a", bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+
+            if p1choice == "Handsaw":
+                if ('Handsaw' not in p1state and 'Sniper' not in p1state) or stacked == 1:
+                    p1state = p1state + ['Handsaw']
+                    print(Fore.CYAN + "You saw the Shotgun's barrel to double the damage." + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'You use the Handsaw, but the material breaks on the Shotgun.' + Style.RESET_ALL)
+
+            if p1choice == 'Inverter':
+                print(Fore.LIGHTCYAN_EX + 'You invert the current bullet in the Shotgun.' + Style.RESET_ALL)
+                if bullets[bulletturn - 1] == 'live':
+                    bullets[bulletturn - 1] = 'blank'
+                elif bullets[bulletturn - 1] == 'blank':
+                    bullets[bulletturn - 1] = 'live'
+
+            if p1choice == 'Medicine':
+                print(Fore.LIGHTMAGENTA_EX + 'You use the Medicine...' + Style.RESET_ALL)
+                medrandom = random.randint(1, 3)
+                if medrandom <= 1:
+                    print(Fore.RED + 'The Medicine is Expired.' + Style.RESET_ALL)
+                    p1life = p1life - 1
+
+                    if p1sd == 1:
+                        p1alive = 0
+                        game = 0
+                else:
+                    if p1sd == 1:
+                        print(Fore.YELLOW + "You used the item, but you can't win health because you're in Sudden Death." + Style.RESET_ALL)
+                    elif p1maxlife - p1life == 1:
+                        print(Fore.LIGHTGREEN_EX + 'You gained 1 healthbar' + Style.RESET_ALL)
+                    else:
+                        print(Fore.GREEN + 'You gained 2 healthbars.' + Style.RESET_ALL)
+
+                    p1life = p1life + 2
+                    if p1life > p1maxlife:
+                        p1life = p1maxlife
+
+            if p1choice == 'Phone':
+                phonerandom = random.randint(bulletturn - 1, len(bullets) - 1)
+                if bullets[phonerandom] == 'live':
+                    print(Fore.MAGENTA + 'Shell Number', phonerandom + 1, 'is a', bullets[phonerandom], 'bullet...' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'Shell Number', phonerandom + 1, 'is a', bullets[phonerandom], 'bullet...' + Style.RESET_ALL)
+
+            if p1choice == 'RVLP':
+                print(Fore.LIGHTBLUE_EX + 'You return to the Past...' + Style.RESET_ALL)
+                bulletturn = 1
+
+            if p1choice == 'Surgery':
+                if p1sd == 1:
+                    print(Fore.LIGHTGREEN_EX + 'You use Surgery and gain 1 healthbar.' + Style.RESET_ALL)
+                    p1life = p1life + 1
+                    p1sd = 0
+                else:
+                    print(Fore.YELLOW + "You use Surgery, but no effects since you aren't in Sudden Death" + Style.RESET_ALL)
+
+            if p1choice == 'Sniper':
+                if ('Handsaw' not in p1state and 'Sniper' not in p1state) or stacked == 1:
+                    print(Fore.CYAN + 'You pull out a Sniper.' + Style.RESET_ALL)
+                    p1state = p1state + ['Sniper']
+                else:
+                    print(Fore.YELLOW + 'You pull out a Sniper, but this one has no bullets.' + Style.RESET_ALL)
+
+            if p1choice == 'Hyperrevert':
+                print(Fore.LIGHTCYAN_EX + 'You invert every bullets in the Shotgun.' + Style.RESET_ALL)
+                for i in range(len(bullets)):
+                    if bullets[i] == 'live':
+                        bullets[i] = 'blank'
+                    elif bullets[i] == 'blank':
+                        bullets[i] = 'live'
+
+            if p1choice == '7':
+                print(Fore.LIGHTCYAN_EX + 'You switch all your objects with your opponent.' + Style.RESET_ALL)
+                temp = p1items
+                p1items = p2items
+                p2items = temp
+
+            if p1choice == 'X-Ray':
+                print('You check the next bullets in the Shotgun...')
+                raylive = 0
+                rayblank = 0
+                rayfollow = []
+                for i in range(bulletturn - 1, len(bullets)):
+                    if bullets[i] == 'live':
+                        raylive = raylive + 1
+                        rayfollow = rayfollow + [bullets[i]]
+                    else:
+                        rayblank = rayblank + 1
+                        rayfollow = rayfollow + [bullets[i]]
+
+                if raylive > rayblank:
+                    print(Fore.MAGENTA + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+                elif rayblank > raylive:
+                    print(Fore.YELLOW + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+                else:
+                    print(Fore.LIGHTBLUE_EX + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+
+            if p1choice == 'Water':
+                print(Fore.GREEN + 'You drink Water and gain 1 maximum healthbar.' + Style.RESET_ALL)
+                p1maxlife = p1maxlife + 1
+
+            if p1choice == 'Violetage':
+                if 'Armor' not in p1state or stacked == 1:
+                    print(Fore.LIGHTBLACK_EX + 'You drink the Violetage and gain armor.' + Style.RESET_ALL)
+                    p1state = p1state + ['Armor']
+                else:
+                    print(Fore.YELLOW + "You drank enough Violetage, you can't get more armor" + Style.RESET_ALL)
+
+            if p1choice == 'Objectusdeletus':
+                if len(p2items) > 0:
+                    print(Fore.LIGHTGREEN_EX + 'Objectusdeletus! Pick 2 objects to delete from', p2name, ':' + Style.RESET_ALL)
+                    print(p2items)
+
+                    for i in range(2):
+                        p1choice = ''
+                        while p1choice not in p2items and len(p2items) > 0:
+                            p1choice = ''
+                            p1choice = input('>> ')
+                        if len(p2items) > 0:
+                            print(Fore.LIGHTGREEN_EX + 'You deleted', p1choice, 'from', str(p2name) + Style.RESET_ALL)
+                            p2items.remove(p1choice)
+                    p1choice = ''
+                    print()
+                else:
+                    print(Fore.YELLOW + 'Objectusdele-- Oh wait,', p2name, 'has no items.' + Style.RESET_ALL)
+
+            if p1choice == 'Liveshell':
+                print(Fore.LIGHTMAGENTA_EX + 'You add a Live Shell next to the other shells...' + Style.RESET_ALL)
+                bullets = bullets + ['live']
+                bulletmax = bulletmax + 1
+
+            if p1choice == 'Blankshell':
+                print(Fore.LIGHTYELLOW_EX + 'You add a Blank Shell next to the other shells...' + Style.RESET_ALL)
+                bullets = bullets + ['blank']
+                bulletmax = bulletmax + 1
+
+            if p1choice == 'Vampire':
+                if 'Vampire' not in p1state or stacked == 1:
+                    print(Fore.LIGHTMAGENTA_EX + 'You become a Vampire for a turn.' + Style.RESET_ALL)
+                    p1state = p1state + ['Vampire']
+                else:
+                    print(Fore.YELLOW + 'You are already a Vampire.')
+
+            if p1choice == 'Dice':
+                if p1dice < 6 or stacked == 1:
+                    print(Fore.LIGHTCYAN_EX + 'You roll a dice and win more chances (+16.66%) to get a Critical Hit.' + Style.RESET_ALL)
+                    if str(p1dice) + ' Dices' in p1state:
+                        p1state.remove(str(p1dice) + ' Dices')
+                    p1dice = p1dice + 1
+                    p1state = p1state + [str(p1dice) + ' Dices']
+                else:
+                    print(Fore.YELLOW + 'You are lucky enough.' + Style.RESET_ALL)
+
+            if p1choice == 'Shadowboxing':
+                if len(bullets) - (bulletturn-1) >= 3:
+                    ish = []
+                    print(Fore.LIGHTBLUE_EX + 'Try to guess the next 3 bullets in the Shotgun ("live", "blank") :' + Style.RESET_ALL)
+                    while len(ish) < 3:
+                        p1choice = input('>> ')
+                        if p1choice in bullets:
+                            ish = ish + [p1choice]
+                            print(ish)
+                    print()
+                    if ish[0] == bullets[bulletturn-1] and ish[1] == bullets[bulletturn] and ish[2] == bullets[bulletturn+1]:
+                        print(Fore.RED + 'KNOCK-OUT!' + Style.RESET_ALL)
+                        game = 0
+                        p2alive = 0
+                        p2life = 0
+                        p2sd = 1
+                    elif ish[0] == bullets[bulletturn-1] and ish[1] == bullets[bulletturn]:
+                        print(Fore.MAGENTA + 'Guessed the 2 first!' + Style.RESET_ALL)
+                        if p2sd == 0:
+                            if enablesd == 2:
+                                p2life = 0
+                            else:
+                                p2life = p2life // 2
+                        bulletturn = bulletturn + 2
+                    elif ish[0] == bullets[bulletturn-1]:
+                        print(Fore.YELLOW + 'Guessed only the first one.')
+                        if p2sd == 0:
+                            p2life = p2life - 1
+                        bulletturn = bulletturn + 1
+                    else:
+                        print(Fore.LIGHTBLACK_EX + 'Failed the first one.')
+
+                else:
+                    print(Fore.YELLOW + 'There are not enough bullets left to use Shadowboxing.' + Style.RESET_ALL)
+
+                p1turn = 0
+
+            if p1choice == 'Genie':
+                if len(p1items) < maxitems:
+                    print(Fore.LIGHTGREEN_EX + 'You can make 3 wishes for new items :' + Style.RESET_ALL)
+                    wish = []
+                    if basicitems == 1:
+                        wish = wish + ["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw"]
+                    if steamitems == 1:
+                        wish = wish + ["Inverter", "Medicine", "Phone", "Adrenaline"]
+                    if customitems == 1:
+                        wish = wish + ["RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice"]
+                    print(wish)
+
+                    for i in range(3):
+                        p1choice = ''
+                        if len(p1items) < maxitems:
+                            while p1choice not in wish and len(p1items) < maxitems:
+                                p1choice = ''
+                                p1choice = input('>> ')
+                            print(Fore.LIGHTGREEN_EX + 'You wished for', str(p1choice) + Style.RESET_ALL)
+                            p1items = p1items + [p1choice]
+                    p1choice = ''
+                    print()
+                else:
+                    print(Fore.YELLOW + 'You already have enough items.' + Style.RESET_ALL)
+
+        ## After Action
+
+        if p2life <= 0 and p2sd == 0 and enablesd == 1:
+            print(Fore.BLUE + 'Are you ready?' + Style.RESET_ALL)
+            p2sd = 1
+            p2life = 0
+        elif p2life <= 0 and enablesd == 0:
+            game = 0
+            p2alive = 0
+            p2life = 0
+
+        if p1life <= 0 and p1sd == 0 and enablesd == 1:
+            print(Fore.RED + 'Are you ready?' + Style.RESET_ALL)
+            p1sd = 1
+            p1life = 0
+        elif p1life <= 0 and enablesd == 0:
+            game = 0
+            p1alive = 0
+            p1life = 0
+
+        if p1turn == 0:
+            p2turn = 1
+
+        if bulletturn > bulletmax:
+            nextround = 1
+
+        if nextround == 1 and game == 1:
+            print()
+            newRound()
+            nextround = 0
+
+    print()
+    if game == 1:
+        print(Fore.BLUE + '------------------   S W I T C H I N G   T U R N S   ------------------' + Style.RESET_ALL)
+        if 'Armor' in p2state and ('Dizzy' not in p1state and 'Dizzy' not in p2state and 'Handcuffs' not in p1state and 'Handcuffs' not in p2state):
+            p2state.remove('Armor')
+        if 'Vampire' in p1state:
+            p1state.remove('Vampire')
+        print()
+
+    ## Player 2's Turn
+    while p2turn == 1 and game == 1:
+        if showbullets == 1:
+            showlive = 0
+            showblank = 0
+            for i in range(bulletturn - 1, len(bullets)):
+                if bullets[i] == 'live':
+                    showlive = showlive + 1
+                else:
+                    showblank = showblank + 1
+            print(Fore.CYAN + '~~', showlive, 'Live Bullet(s) |', showblank, 'Blank Bullet(s) ~~' + Style.RESET_ALL)
+            print(Fore.LIGHTBLACK_EX + '~° Shell Number', bulletturn, '/', len(bullets), '°~' + Style.RESET_ALL)
+        ## State Check
+        if 'Handcuffs' not in p2state:
+            for i in range(len(p2items)):
+                if 'Dizzy' in p2state:
+                    p2state.remove('Dizzy')
+            print('[' + str(p1life) + '/' + str(p1maxlife) + ']', p1name, "/" * p1life, (p1sd - 1) * (-1) * "--" * enablesd, " | ", (p2sd - 1) * (-1) * "--" * enablesd, "\\" * p2life, p2name, '[' + str(p2life) + '/' + str(p2maxlife) + ']')
+            print(Fore.BLUE + "Your turn,", p2name + Style.RESET_ALL)
+            
+            if customitems == 0:
+                print("Pick an Item : \n-Shotgun \n-Use an Item (Put the Item's Name) :")
+            else:
+                print("Pick an Item : \n-Shotgun \n" + Fore.LIGHTCYAN_EX + "-Katana" + Style.RESET_ALL +"\n-Use an Item (Put the Item's Name) :")
+            
+            print(Fore.BLUE + str(p2name) + "'s Items :", p2items, '' + Style.RESET_ALL)
+            print(Fore.RED + str(p1name) + "'s Items :", p1items, '' + Style.RESET_ALL)
+            print(Fore.LIGHTBLACK_EX + str(p2name) + "'s States :", p2state, '' + Style.RESET_ALL)
+            print(Fore.LIGHTWHITE_EX + str(p1name) + "'s States :", p1state, '' + Style.RESET_ALL)
+            print()
+            p2choice = input("> ")
+        else:
+            print(Fore.BLUE + "You're Handcuffed,", p2name + Style.RESET_ALL)
+            p2choice = ''
+            p2state.remove('Handcuffs')
+            p2state = p2state + ['Dizzy']
+            p2turn = 0
+
+        ## P2 Shotgun
+        if p2choice == 'Shotgun':
+            p2choice = input("Who do you want to shoot?\n-Opponent\n-Yourself\n-(Other to Cancel)\n\n>> ")
+
+            if p2choice == 'Yourself':
+                if bullets[bulletturn - 1] == 'live':
+                    print("You're aiming at yourself...")
+                    print(Fore.MAGENTA + "You press the trigger and shot yourself with a live bullet." + Style.RESET_ALL)
+
+                    if 'Armor' in p2state:
+                        print(Fore.LIGHTBLACK_EX + "You're armored, you take no damage." + Style.RESET_ALL)
+                    else:
+                        p2life = p2life - 1
+                    p2turn = 0
+
+                    if 'Handsaw' in p2state:
+                        if 'Armor' not in p2state:
+                            p2life = p2life - 1
+                        p2state.remove('Handsaw')
+                    if 'Sniper' in p2state:
+                        if 'Armor' not in p2state:
+                            p2life = p2life - 2
+                        p2state.remove('Sniper')
+
+                    randomdice = random.randint(1, 6)
+                    if p2dice >= randomdice:
+                        if 'Armor' not in p2state:
+                            print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                            p2life = p2life - 1
+                    if str(p2dice) + ' Dices' in p2state:
+                        p2state.remove(str(p2dice) + ' Dices')
+                        p2dice = 0
+
+                    if p2sd == 1 and 'Armor' not in p2state:
+                        p2alive = 0
+                        game = 0
+                        p2life = 0
+
+                    if 'Armor' in p2state:
+                        p2state.remove('Armor')
+
+                if bullets[bulletturn - 1] == 'blank':
+                    print("You're aiming at yourself...")
+                    print(Fore.YELLOW + "You press the trigger and a blank bullet comes out of the shotgun." + Style.RESET_ALL)
+                    #p1life = p1life - 1
+                    #p1turn = 0
+                bulletturn = bulletturn + 1
+
+            if p2choice == 'Opponent':
+                if bullets[bulletturn - 1] == 'live':
+                    print("You're aiming at your opponent...")
+                    print(Fore.MAGENTA + "You press the trigger and shot your opponent with a live bullet." + Style.RESET_ALL)
+                    
+                    if 'Armor' in p1state:
+                        print(Fore.LIGHTBLACK_EX + "Your opponent is armored, they take no damage." + Style.RESET_ALL)
+                    else:
+                        p1life = p1life - 1
+
+                        if 'Vampire' in p2state:
+                            p2life = p2life + 1
+                        
+                    p2turn = 0
+
+                    if 'Handsaw' in p2state:
+                        if 'Armor' not in p1state:
+                            p1life = p1life - 1
+
+                            if 'Vampire' in p2state:
+                                p2life = p2life + 1
+                        p2state.remove('Handsaw')
+                    if 'Sniper' in p2state:
+                        if 'Armor' not in p1state:
+                            p1life = p1life - 2
+
+                            if 'Vampire' in p2state:
+                                p2life = p2life + 2
+                        p2state.remove('Sniper')
+
+                    if p2life > p2maxlife:
+                        p2life = p2maxlife
+
+                    randomdice = random.randint(1, 6)
+                    if p2dice >= randomdice:
+                        if 'Armor' not in p1state:
+                            print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                            p1life = p1life - 1
+                    if str(p2dice) + ' Dices' in p2state:
+                        p2state.remove(str(p2dice) + ' Dices')
+                        p2dice = 0
+
+                    if p1sd == 1 and 'Armor' not in p1state:
+                        p1alive = 0
+                        game = 0
+                        p1life = 0
+
+                    if 'Armor' in p1state:
+                        p1state.remove('Armor')
+
+                if bullets[bulletturn - 1] == 'blank':
+                    print("You're aiming at your opponent...")
+                    print(Fore.YELLOW + "You press the trigger and a blank bullet comes out of the shotgun." + Style.RESET_ALL)
+                    #p1life = p1life - 1
+                    p2turn = 0
+
+                    if 'Handsaw' in p2state:
+                        p2state.remove('Handsaw')
+                    if 'Sniper' in p2state:
+                        p2state.remove('Sniper')
+
+                    if str(p2dice) + ' Dices' in p2state:
+                        p2state.remove(str(p2dice) + ' Dices')
+                        p2dice = 0
+
+                bulletturn = bulletturn + 1
+
+        ## P2 Katana
+        if p2choice == 'Katana' and customitems == 1:
+            if bullets[bulletturn - 1] == 'live' and bullets[bulletturn] == 'live':
+                print("You swing your Katana at your opponent...")
+                print(Fore.MAGENTA + "Slash!!" + Style.RESET_ALL)
+
+                if 'Armor' in p1state:
+                    print(Fore.LIGHTBLACK_EX + "Your opponent is armored, they take no damage." + Style.RESET_ALL)
+                else:
+                    p1life = p1life - 2
+
+                    if 'Vampire' in p2state:
+                        p2life = p2life + 2
+                p2turn = 0
+
+                if p2life > p2maxlife:
+                    p2life = p2maxlife
+
+                randomdice = random.randint(1, 6)
+                if p2dice >= randomdice:
+                    if 'Armor' not in p1state:
+                        print(Fore.RED + 'CRITICAL HIT!' + Style.RESET_ALL)
+                        p1life = p1life - 2
+                if str(p2dice) + ' Dices' in p2state:
+                    p2state.remove(str(p2dice) + ' Dices')
+                    p2dice = 0
+
+                if p1sd == 1 and 'Armor' not in p1state:
+                    p1alive = 0
+                    game = 0
+                    p1life = 0
+
+                if 'Armor' in p1state:
+                    p1state.remove('Armor')
+
+                bulletturn = bulletturn + 2
+
+            elif bullets[bulletturn - 1] != 'live' or bullets[bulletturn] != 'live':
+                print("You swing your Katana at your opponent...")
+                print(Fore.YELLOW + "You missed..." + Style.RESET_ALL)
+                #p2life = p2life - 1
+                p2turn = 0
+                if str(p2dice) + ' Dices' in p2state:
+                    p2state.remove(str(p2dice) + ' Dices')
+                    p2dice = 0
+
+        ## P2 Objects
+        if p2choice in p2items:
+            p2items.remove(p2choice)
+
+            if p2choice == 'Adrenaline':
+                if len(p1items) > 0:
+                    print(Fore.LIGHTGREEN_EX + 'You used Adrenaline. Pick an object to steal from', p1name, '(Except Adrenaline) :' + Style.RESET_ALL)
+                    print(p1items)
+
+                    while p2choice not in p1items or p2choice == 'Adrenaline':
+                        p2choice = input('>> ')
+                    p1items.remove(p2choice)
+                    print()
+                else:
+                    print(Fore.YELLOW + 'You used Adrenaline, but', p1name, 'has no items.' + Style.RESET_ALL)
+
+            if p2choice == 'Healing':
+                if p2sd == 0 and p2life < p2maxlife:
+                    p2life = p2life + 1
+                    print(Fore.GREEN + 'You gained 1 healthbar.' + Style.RESET_ALL)
+                elif p2life == 4:
+                    print(Fore.YELLOW + "You already have maximum health." + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + "You used the item, but you can't win health because you're in Sudden Death." + Style.RESET_ALL)
+
+            if p2choice == 'Handcuffs':
+                if ('Handcuffs' not in p1state and "Dizzy" not in p1state) or stacked == 1:
+                    p1state = p1state + ["Handcuffs"]
+                    print(Fore.GREEN + 'You put Handcuffs on', p1name, 'and skip their turn.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + "You use the Handcuffs, but it results like one Handcuffs had been used." + Style.RESET_ALL)
+
+            if p2choice == 'Soda':
+                print('You remove the current bullet from the Shotgun...')
+                if bullets[bulletturn - 1] == 'live':
+                    print(Fore.MAGENTA + 'It was a', bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'It was a', bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                bulletturn = bulletturn + 1
+
+            if p2choice == 'Magnifier':
+                print('You check the current bullet in the Shotgun...')
+                if bullets[bulletturn - 1] == 'live':
+                    print(Fore.MAGENTA + "It's a", bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + "It's a", bullets[bulletturn - 1], 'bullet.' + Style.RESET_ALL)
+
+            if p2choice == "Handsaw":
+                if ('Handsaw' not in p2state and 'Sniper' not in p2state)or stacked == 1:
+                    p2state = p2state + ['Handsaw']
+                    print(Fore.CYAN + "You saw the Shotgun's barrel to double the damage." + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'You use the Handsaw, but the material breaks on the Shotgun.' + Style.RESET_ALL)
+
+            if p2choice == 'Inverter':
+                print(Fore.LIGHTCYAN_EX + 'You invert the current bullet in the Shotgun.' + Style.RESET_ALL)
+                if bullets[bulletturn - 1] == 'live':
+                    bullets[bulletturn - 1] = 'blank'
+                elif bullets[bulletturn - 1] == 'blank':
+                    bullets[bulletturn - 1] = 'live'
+
+            if p2choice == 'Medicine':
+                print(Fore.LIGHTMAGENTA_EX + 'You use the Medicine...' + Style.RESET_ALL)
+                medrandom = random.randint(1, 3)
+                if medrandom <= 1:
+                    print(Fore.RED + 'The Medicine is Expired.' + Style.RESET_ALL)
+                    p2life = p2life - 1
+
+                    if p2sd == 1:
+                        p2alive = 0
+                        game = 0
+                else:
+                    if p2sd == 1:
+                        print(Fore.YELLOW + "You used the item, but you can't win health because you're in Sudden Death." + Style.RESET_ALL)
+                    elif p2maxlife - p2life == 1:
+                        print(Fore.LIGHTGREEN_EX + 'You gained 1 healthbar' + Style.RESET_ALL)
+                    else:
+                        print(Fore.GREEN + 'You gained 2 healthbars.' + Style.RESET_ALL)
+
+                    p2life = p2life + 2
+                    if p2life > p2maxlife:
+                        p2life = p2maxlife
+
+            if p2choice == 'Phone':
+                phonerandom = random.randint(bulletturn - 1, len(bullets) - 1)
+                if bullets[phonerandom] == 'live':
+                    print(Fore.MAGENTA + 'Shell Number', phonerandom + 1, 'is a', bullets[phonerandom], 'bullet...' + Style.RESET_ALL)
+                else:
+                    print(Fore.YELLOW + 'Shell Number', phonerandom + 1, 'is a', bullets[phonerandom], 'bullet...' + Style.RESET_ALL)
+
+            if p2choice == 'RVLP':
+                print(Fore.LIGHTBLUE_EX + 'You return to the Past...' + Style.RESET_ALL)
+                bulletturn = 1
+
+            if p2choice == 'Surgery':
+                if p2sd == 1:
+                    print(Fore.LIGHTGREEN_EX + 'You use Surgery and gain 1 healthbar.' + Style.RESET_ALL)
+                    p2life = p2life + 1
+                    p2sd = 0
+                else:
+                    print(Fore.YELLOW + "You use Surgery, but no effects since you aren't in Sudden Death" + Style.RESET_ALL)
+
+            if p2choice == 'Sniper':
+                if ('Handsaw' not in p2state and 'Sniper' not in p2state) or stacked == 1:
+                    print(Fore.CYAN + 'You pull out a Sniper.' + Style.RESET_ALL)
+                    p2state = p2state + ['Sniper']
+                else:
+                    print(Fore.YELLOW + 'You pull out a Sniper, but this one has no bullets.' + Style.RESET_ALL)
+
+            if p2choice == 'Hyperrevert':
+                print(Fore.LIGHTCYAN_EX + 'You invert every bullets in the Shotgun.' + Style.RESET_ALL)
+                for i in range(len(bullets)):
+                    if bullets[i] == 'live':
+                        bullets[i] = 'blank'
+                    elif bullets[i] == 'blank':
+                        bullets[i] = 'live'
+
+            if p2choice == '7':
+                print(Fore.LIGHTCYAN_EX + 'You switch all your objects with your opponent.' + Style.RESET_ALL)
+                temp = p1items
+                p1items = p2items
+                p2items = temp
+
+            if p2choice == 'X-Ray':
+                print('You check the next bullets in the Shotgun...')
+                raylive = 0
+                rayblank = 0
+                rayfollow = []
+                for i in range(bulletturn - 1, len(bullets)):
+                    if bullets[i] == 'live':
+                        raylive = raylive + 1
+                        rayfollow = rayfollow + [bullets[i]]
+                    else:
+                        rayblank = rayblank + 1
+                        rayfollow = rayfollow + [bullets[i]]
+
+                if raylive > rayblank:
+                    print(Fore.MAGENTA + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+                elif rayblank > raylive:
+                    print(Fore.YELLOW + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+                else:
+                    print(Fore.LIGHTBLUE_EX + 'The next bullets are :', str(rayfollow) + Style.RESET_ALL)
+
+            if p2choice == 'Water':
+                print(Fore.GREEN + 'You drink Water and gain 1 maximum healthbar.' + Style.RESET_ALL)
+                p2maxlife = p2maxlife + 1
+
+            if p2choice == 'Violetage':
+                if 'Armor' not in p2state or stacked == 1:
+                    print(Fore.LIGHTBLACK_EX + 'You drink the Violetage and gain armor.' + Style.RESET_ALL)
+                    p2state = p2state + ['Armor']
+                else:
+                    print(Fore.YELLOW + "You drank enough Violetage, you can't get more armor" + Style.RESET_ALL)
+
+            if p2choice == 'Objectusdeletus':
+                if len(p1items) > 0:
+                    print(Fore.LIGHTGREEN_EX + 'Objectusdeletus! Pick 2 objects to delete from', p1name, ':' + Style.RESET_ALL)
+                    print(p1items)
+
+                    for i in range(2):
+                        p2choice = ''
+                        while p2choice not in p1items and len(p1items) > 0:
+                            p2choice = ''
+                            p2choice = input('>> ')
+                        if len(p1items) > 0:
+                            print(Fore.LIGHTGREEN_EX + 'You deleted', p2choice, 'from', str(p1name) + Style.RESET_ALL)
+                            p1items.remove(p2choice)
+                    p2choice = ''
+                    print()
+                else:
+                    print(Fore.YELLOW + 'Objectusdele-- Oh wait,', p2name, 'has no items.' + Style.RESET_ALL)
+
+            if p2choice == 'Liveshell':
+                print(Fore.LIGHTMAGENTA_EX + 'You add a Live Shell next to the other shells...' + Style.RESET_ALL)
+                bullets = bullets + ['live']
+                bulletmax = bulletmax + 1
+
+            if p2choice == 'Blankshell':
+                print(Fore.LIGHTYELLOW_EX + 'You add a Blank Shell next to the other shells...' + Style.RESET_ALL)
+                bullets = bullets + ['blank']
+                bulletmax = bulletmax + 1
+
+            if p2choice == 'Vampire':
+                if 'Vampire' not in p2state or stacked == 1:
+                    print(Fore.LIGHTMAGENTA_EX + 'You become a Vampire for a turn.' + Style.RESET_ALL)
+                    p2state = p2state + ['Vampire']
+                else:
+                    print(Fore.YELLOW + 'You are already a Vampire.')
+
+            if p2choice == 'Dice':
+                if p2dice < 6 or stacked == 1:
+                    print(Fore.LIGHTCYAN_EX + 'You roll a dice and win more chances (+16.66%) to get a Critical Hit.' + Style.RESET_ALL)
+                    if str(p2dice) + ' Dices' in p2state:
+                        p2state.remove(str(p2dice) + ' Dices')
+                    p2dice = p2dice + 1
+                    p2state = p2state + [str(p2dice) + ' Dices']
+                else:
+                    print(Fore.YELLOW + 'You are lucky enough.' + Style.RESET_ALL)
+
+            if p2choice == 'Shadowboxing':
+                if len(bullets) - (bulletturn-1) >= 3:
+                    ish = []
+                    print(Fore.LIGHTBLUE_EX + 'Try to guess the next 3 bullets in the Shotgun ("live", "blank") :' + Style.RESET_ALL)
+                    while len(ish) < 3:
+                        p2choice = input('>> ')
+                        if p2choice in bullets:
+                            ish = ish + [p2choice]
+                            print(ish)
+                    print()
+                    if ish[0] == bullets[bulletturn-1] and ish[1] == bullets[bulletturn] and ish[2] == bullets[bulletturn+1]:
+                        print(Fore.RED + 'KNOCK-OUT!' + Style.RESET_ALL)
+                        game = 0
+                        p1alive = 0
+                        p1life = 0
+                        p1sd = 1
+                    elif ish[0] == bullets[bulletturn-1] and ish[1] == bullets[bulletturn]:
+                        print(Fore.MAGENTA + 'Guessed the 2 first!' + Style.RESET_ALL)
+                        if p1sd == 0:
+                            if enablesd == 1:
+                                p1life = 0
+                            else:
+                                p1life = p1life // 2
+                        bulletturn = bulletturn + 2
+                    elif ish[0] == bullets[bulletturn-1]:
+                        print(Fore.YELLOW + 'Guessed only the first one.')
+                        if p1sd == 0:
+                            p1life = p1life - 1
+                        bulletturn = bulletturn + 1
+                    else:
+                        print(Fore.LIGHTBLACK_EX + 'Failed the first one.')
+                            
+                else:
+                    print(Fore.YELLOW + 'There are not enough bullets left to use Shadowboxing.' + Style.RESET_ALL)
+
+                p2turn = 0
+
+            if p2choice == 'Genie':
+                if len(p2items) < maxitems:
+                    print(Fore.LIGHTGREEN_EX + 'You can make 3 wishes for new items :' + Style.RESET_ALL)
+                    wish = []
+                    if basicitems == 1:
+                        wish = wish + ["Handcuffs", "Soda", "Magnifier", "Healing", "Handsaw"]
+                    if steamitems == 1:
+                        wish = wish + ["Inverter", "Medicine", "Phone", "Adrenaline"]
+                    if customitems == 1:
+                        wish = wish + ["RVLP", "Surgery", "Sniper", "Hyperrevert", "7", "X-Ray", "Water", "Violetage", "Objectusdeletus", "Liveshell", "Blankshell", "Vampire", "Dice"]
+                    print(wish)
+
+                    for i in range(3):
+                        p2choice = ''
+                        if len(p2items) < maxitems:
+                            while p2choice not in wish and len(p2items) < maxitems:
+                                p2choice = ''
+                                p2choice = input('>> ')
+                            print(Fore.LIGHTGREEN_EX + 'You wished for', str(p2choice) + Style.RESET_ALL)
+                            p2items = p2items + [p2choice]
+                    p2choice = ''
+                    print()
+                else:
+                    print(Fore.YELLOW + 'You already have enough items.' + Style.RESET_ALL)
+
+        ## After Action
+
+        if p2life <= 0 and p2sd == 0 and enablesd == 1:
+            print(Fore.BLUE + 'Are you ready?' + Style.RESET_ALL)
+            p2sd = 1
+            p2life = 0
+        elif p2life <= 0 and enablesd == 0:
+            game = 0
+            p2alive = 0
+            p2life = 0
+
+        if p1life <= 0 and p1sd == 0 and enablesd == 1:
+            print(Fore.RED + 'Are you ready?' + Style.RESET_ALL)
+            p1sd = 1
+            p1life = 0
+        elif p1life <= 0 and enablesd == 0:
+            game = 0
+            p1alive = 0
+            p1life = 0
+
+        if p2turn == 0:
+            p1turn = 1
+
+        if bulletturn > bulletmax:
+            nextround = 1
+
+        if nextround == 1 and game == 1:
+            print()
+            newRound()
+            nextround = 0
+
+    print()
+    if game == 1:
+        print(Fore.RED + '------------------   S W I T C H I N G   T U R N S   ------------------' + Style.RESET_ALL)
+        if 'Armor' in p1state and ('Dizzy' not in p1state and 'Dizzy' not in p2state and 'Handcuffs' not in p1state and 'Handcuffs' not in p2state):
+            p1state.remove('Armor')
+        if 'Vampire' in p2state:
+            p2state.remove('Vampire')
+        print()
+
+print()
+print('[' + str(p1life) + '/' + str(p1maxlife) + ']', p1name, "/" * p1life, (p1sd - 1) * (-1) * "--" * enablesd, " | ", (p2sd - 1) * (-1) * "--" * enablesd, "\\" * p2life, p2name, '[' + str(p2life) + '/' + str(p2maxlife) + ']')
+if p1alive == 1:
+    print(Fore.RED + "--", p1name, 'WINS! --' + Style.RESET_ALL)
+elif p2alive == 1:
+    print(Fore.BLUE + "--", p2name, 'WINS! --' + Style.RESET_ALL)
