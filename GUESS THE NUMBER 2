@@ -1,0 +1,234 @@
+"""
+-- Update : 11/06/2024 21:21 --
+>Choix des limites du nombre aléatoire
+>Mode 0 Joueurs/Visualisation des diviseurs d'un nombre
+>Debug Mode
+>+ de choses randoms
+"""
+
+from colorama import Fore, Back, Style
+import random
+div = []
+players = []
+playerschoice = []
+#print(aleatoire) #<--------- debug
+
+playersnb = int(input('Nombre de Joueur(s)?\n>> '))
+
+##
+if playersnb < 1:
+    choix = int(input('Choisissez un nombre pour voir ses diviseurs :\n>> '))
+    nb = int(input('Nombre de diviseurs?\n>> '))
+
+    for i in range(nb):
+        if choix % (i+1) == 0:
+            print(Fore.YELLOW + 'Ce nombre est divisible par', i+1, '' + Style.RESET_ALL)
+            div = div + [i+1]
+
+    if len(div) <= 4:
+        dizaines = ''
+        for i in range(len(str(choix))-1):
+            dizaines = dizaines + str(choix)[i]
+        if dizaines == '':
+            dizaines = '0'
+        print(Fore.MAGENTA + 'Son nombre des dizaines est', dizaines, '' + Style.RESET_ALL)
+
+
+
+
+##
+if playersnb == 1:
+    debug = int(input('Nombre Humain/Debug Mode? (1 : Oui | 0 : Non)\n*> '))
+
+    if debug == 0 :
+        nbmini = int(input('Nombre aléatoire minimum? (50 : Défault)\n>> '))
+        nbmini = abs(nbmini)
+        nbmax = int(input('Nombre aléatoire maximum? (100 : Défault)\n>> '))
+        nbmax = abs(nbmax)
+        aleatoire = random.randint(nbmini, nbmax)
+    else:
+        aleatoire = int(input("Nombre Humain :\n*> "))
+
+    if debug == 0:
+        print('Nombre de diviseurs? (', (nbmax-nbmini), ': Facile |', (nbmax-nbmini)//2, ': Défault |', int((nbmax-nbmini)//2.5), ': Difficile |', (nbmax-nbmini)//5,': Expert | 4 : RNG )')
+    else:
+        print('Nombre de diviseurs?')
+    nb = int(input('>> '))
+
+    print()
+
+    print('Devine mon nombre :')
+    for i in range(nb):
+        if aleatoire % (i+1) == 0:
+            print(Fore.YELLOW + 'Mon nombre est divisible par', i+1, '' + Style.RESET_ALL)
+            div = div + [i+1]
+
+    if len(div) <= 4:
+        dizaines = ''
+        for i in range(len(str(aleatoire))-1):
+            dizaines = dizaines + str(aleatoire)[i]
+        if dizaines == '':
+            dizaines = '0'
+        print(Fore.MAGENTA + 'Mon nombre des dizaines est', dizaines, '' + Style.RESET_ALL)
+
+    print('Qui suis-je?')
+    print()
+
+    choix = int(input('>> '))
+
+    if choix == aleatoire:
+        print(Fore.GREEN + 'Bravo! Tu as trouvé!' + Style.RESET_ALL)
+    else:
+        print(Fore.RED + 'Dommage... Mon nombre était', aleatoire, '' + Style.RESET_ALL)
+
+##
+
+if playersnb > 1:
+
+    for i in range(playersnb):
+        print('Joueur', i+1, 'entrez votre nom :')
+        selectname = input('>> ')
+        players = players + [selectname]
+
+    print()
+    elim = int(input("Manche Eliminatoire?\n>> "))
+    print()
+
+    if elim == 0:
+        debug = int(input('Nombre Humain/Debug Mode? (1 : Oui | 0 : Non)\n*> '))
+
+        if debug == 0 :
+            nbmini = int(input('Nombre aléatoire minimum? (50 : Défault)\n>> '))
+            nbmini = abs(nbmini)
+            nbmax = int(input('Nombre aléatoire maximum? (100 : Défault)\n>> '))
+            nbmax = abs(nbmax)
+            aleatoire = random.randint(nbmini, nbmax)
+        else:
+            aleatoire = int(input("Nombre Humain :\n*> "))
+
+        if debug == 0:
+            print('Nombre de diviseurs? (', (nbmax-nbmini), ': Facile |', (nbmax-nbmini)//2, ': Défault |', int((nbmax-nbmini)//2.5), ': Difficile |', (nbmax-nbmini)//5,': Expert | 4 : RNG )')
+        else:
+            print('Nombre de diviseurs?')
+        nb = int(input('>> '))
+
+        print()
+
+        print('Devinez mon nombre :')
+        for i in range(nb):
+            if aleatoire % (i+1) == 0:
+                print(Fore.YELLOW + 'Mon nombre est divisible par', i+1, '' + Style.RESET_ALL)
+                div = div + [i+1]
+
+        if len(div) <= 4:
+            dizaines = ''
+            for i in range(len(str(aleatoire))-1):
+                dizaines = dizaines + str(aleatoire)[i]
+            if dizaines == '':
+                dizaines = '0'
+            print(Fore.MAGENTA + 'Mon nombre des dizaines est', dizaines, '' + Style.RESET_ALL)
+
+        print('Qui suis-je?')
+        print()
+
+        for i in range(playersnb):
+            print(players[i], 'devinez un nombre :')
+            selectnumber = int(input('>> '))
+            playerschoice = playerschoice + [selectnumber]
+
+        winners = []
+        closest = 100
+        for i in range(playersnb):
+            if abs(playerschoice[i] - aleatoire) < closest:
+                winners = [players[i]]
+                closest = abs(aleatoire - playerschoice[i])
+            elif abs(playerschoice[i] - aleatoire) == closest:
+                winners = winners + [players[i]]
+
+        print()
+        print(Fore.BLUE + 'Nombre Aléatoire :', aleatoire)
+        print(Fore.CYAN + 'Différence Choix-Hasard :')
+        for i in range(playersnb):
+            print(Fore.CYAN + players[i], Fore.CYAN + ':', playerschoice[i], '-', aleatoire, Fore.CYAN + '=', abs(playerschoice[i] - aleatoire))
+        print()
+
+        if len(winners) < len(players):
+            print(Fore.GREEN + 'Gagnant(e)(s) :', winners)
+        else:
+            print(Fore.YELLOW + 'Egalitée parfaite.' + Style.RESET_ALL)
+
+##
+    while elim == 1 and len(players) > 1:
+        debug = int(input('Nombre Humain/Debug Mode? (1 : Oui | 0 : Non)\n*> '))
+
+        if debug == 0 :
+            nbmini = int(input('Nombre aléatoire minimum? (50 : Défault)\n>> '))
+            nbmini = abs(nbmini)
+            nbmax = int(input('Nombre aléatoire maximum? (100 : Défault)\n>> '))
+            nbmax = abs(nbmax)
+            aleatoire = random.randint(nbmini, nbmax)
+        else:
+            aleatoire = int(input("Nombre Humain :\n*> "))
+
+        if debug == 0:
+            print('Nombre de diviseurs? (', (nbmax-nbmini), ': Facile |', (nbmax-nbmini)//2, ': Défault |', int((nbmax-nbmini)//2.5), ': Difficile |', (nbmax-nbmini)//5,': Expert | 4 : RNG )')
+        else:
+            print('Nombre de diviseurs?')
+        nb = int(input('>> '))
+
+        print()
+
+        print('Devinez mon nombre :')
+        div = []
+        for i in range(nb):
+            if aleatoire % (i+1) == 0:
+                print(Fore.YELLOW + 'Mon nombre est divisible par', i+1, '' + Style.RESET_ALL)
+                div = div + [i+1]
+
+        if len(div) <= 4:
+            dizaines = ''
+            for i in range(len(str(aleatoire))-1):
+                dizaines = dizaines + str(aleatoire)[i]
+            if dizaines == '':
+                dizaines = '0'
+            print(Fore.MAGENTA + 'Mon nombre des dizaines est', dizaines, '' + Style.RESET_ALL)
+
+        print('Qui suis-je?')
+        print()
+
+        playerschoice = []
+        for i in range(len(players)):
+            print(players[i], 'devinez un nombre :')
+            selectnumber = int(input('>> '))
+            playerschoice = playerschoice + [selectnumber]
+
+        loser = []
+        farthest = 0
+        for i in range(len(players)):
+            if abs(playerschoice[i] - aleatoire) > farthest:
+                loser = [players[i]]
+                farthest = abs(aleatoire - playerschoice[i])
+            elif abs(playerschoice[i] - aleatoire) == farthest:
+                loser = loser + [players[i]]
+
+        print()
+
+        print(Fore.BLUE + 'Nombre Aléatoire :', aleatoire)
+        print(Fore.CYAN +'Différence Choix-Hasard :')
+        for i in range(len(players)):
+            print(Fore.CYAN + players[i], Fore.CYAN + ':', playerschoice[i], '-', aleatoire, Fore.CYAN + '=', abs(playerschoice[i] - aleatoire))
+
+        if len(loser) < len(players):
+            print(Fore.RED + 'Eliminé(e)(s) :', loser, '' + Style.RESET_ALL)
+
+            for i in range(len(loser)):
+                players.remove(loser[i])
+        else:
+            print(Fore.YELLOW + 'Egalitée parfaite.' + Style.RESET_ALL)
+
+        if len(players) == 1:
+            print(Fore.GREEN + '--', players[0], 'a gagné! --' + Style.RESET_ALL)
+        else:
+            print(Fore.MAGENTA + 'Il reste :', players, '' + Style.RESET_ALL)
+            print()
+            print()
