@@ -1,0 +1,155 @@
+#import random
+import getpass
+
+mot_a_trouver = getpass.getpass("L'hôte choisit son mot : ").upper()
+for i in range(100):
+  print(' ')
+
+#################### Avant de commencer
+
+deja_proposes = []
+game = 1  # Si on continue ou pas
+mot_a_afficher = "-" * len(mot_a_trouver)
+chances = 8  ## nombre_erreurs
+lettre = ""  ## proposition
+
+#print(mot_a_trouver)
+#print(' ')
+
+# Pas utilisé -- win = 0 ## gagne
+
+###################### Partie
+
+while game == 1 and not lettre == mot_a_trouver:
+  print('Il y a', len(mot_a_trouver), 'lettres à trouver')
+  print('Mot :', mot_a_afficher, '\n ')
+  print(
+      'Lettres/Mots déjà proposé(e)s :', deja_proposes
+  )  ## PS : Les lettres proposées ne s'affichent pas s'ils sont dans le mot
+  lettre = input("Devineurs, proposez une lettre/un mot : ").upper()
+
+  if lettre != '--RM':
+    for i in range(100):
+      print(' ')  # Je trouve que c'est mieux pour l'affichage
+
+  #
+
+  if lettre == '--RM':  # remove
+    rm = input('Choisissez un élément à enlever : ')
+    if rm in deja_proposes:
+      chances = chances + 1
+      deja_proposes.remove(rm)
+      for i in range(100):
+        print(' ')  # Je trouve que c'est mieux pour l'affichage
+      print('Vous avez retiré', rm)
+      print("Il vous reste maintenant", chances, "chances.")
+    else:
+      for i in range(100):
+        print(' ')  # Je trouve que c'est mieux pour l'affichage
+
+  elif len(lettre) == 0:  # Verifier si l'user n'a rien mit
+    print("Vous n'avez proposé aucune lettre, réessayez.")
+    print("Il vous reste toujours", chances, "chances.")
+
+  elif lettre in mot_a_afficher or lettre in deja_proposes:  # Verifier si on redonne une chance si la lettre/mot est déjà dit ou pas
+    print('Déjà dit, réessayez.')
+    print("Il vous reste toujours", chances, "chances.")
+  elif lettre in mot_a_trouver and len(lettre) == 1:  # Lettre dans le mot
+    print(lettre, 'est bien dans le mot.')
+    print("Il vous reste toujours", chances, "chances.")
+    mot_a_afficher = ''.join(
+        [
+            l if l == lettre or mot_a_afficher[i] != '-' else '-'
+            for i, l in enumerate(mot_a_trouver)
+        ]
+    )  # Honnêtement, c'est le seul truc que j'ai dû chercher sur Google car je ne savais pas comment changer le mot à afficher.
+  elif lettre not in mot_a_trouver and len(
+      lettre) == 1:  # Lettre pas dans le mot
+    chances = chances - 1
+    print(lettre, "n'est pas dans le mot.")
+    print("Il vous reste", chances, "chances.")
+  elif lettre != mot_a_trouver and len(lettre) > 1:  # Mot prop pas dans le mot
+    chances = chances - 1
+    print(lettre, "n'est pas le bon mot.")
+    print("Il vous reste", chances, "chances.")
+
+  if lettre != '--RM' and lettre not in mot_a_afficher and lettre not in deja_proposes:  # Ajouter la propo dans deja_proposes
+    deja_proposes.append(lettre)
+
+  # Dessin Pendu
+
+  if chances == 0:
+    print('    ________')
+    print('   |        |')
+    print('   |        O')
+    print("   |       /|\ ")
+    print('   |       / \ ')
+    print('-------')
+  if chances == 1:
+    print('    ________')
+    print('   |        |')
+    print('   |        O')
+    print("   |       /|\ ")
+    print('   |')
+    print('-------')
+  if chances == 2:
+    print('    ________')
+    print('   |        |')
+    print('   |        O')
+    print('   |        |')
+    print('   |')
+    print('-------')
+  if chances == 3:
+    print('    ________')
+    print('   |        |')
+    print('   |        O')
+    print('   |')
+    print('   |')
+    print('-------')
+  if chances == 4:
+    print('    ________')
+    print('   |        |')
+    print('   |')
+    print('   |')
+    print('   |')
+    print('-------')
+  if chances == 5:
+    print('    ________')
+    print('   |')
+    print('   |')
+    print('   |')
+    print('   |')
+    print('-------')
+  if chances == 6:
+    print('   |')
+    print('   |')
+    print('   |')
+    print('   |')
+    print('-------')
+  if chances == 7:
+    print(' ')
+    print(' ')
+    print(' ')
+    print(' ')
+    print(' ')
+    print('-------')
+  if chances == 8:
+    print(' ')
+    print(' ')
+    print(' ')
+    print(' ')
+    print(' ')
+    print(' ')
+  print(' ')
+  print(' ')
+
+  # Fin de partie
+
+  if mot_a_trouver == mot_a_afficher or mot_a_trouver == lettre:  # Victoire par mot trouvé avec lettres ou avec prop d'un mot
+    game = 0
+    print("-- Victoire des Devineurs --")
+    print('Vous avez trouvé le mot!\n', mot_a_trouver)
+  if chances == 0:  # "Quand le mot n'a que 3 lettres et une voyelle :("
+    game = 0
+    print("-- Victoire de l'Hote --")
+    print("Le mot était", mot_a_trouver)
