@@ -1,0 +1,133 @@
+"""
+PENDU MULTIJOUEUR
+"""
+
+import getpass
+import random
+from colorama import Fore, Back, Style
+
+game = 1
+
+nbplayers = ''
+players = []
+playerschances = []
+turn = 0
+
+againstrandom = 1
+host = 'Random'
+
+maxtries = 10
+tries = 10
+word = ''
+alreadyused = []
+proposition = ''
+showingword = ""
+
+with open('dico.txt', 'r', encoding='utf-8') as f:
+  file_content = f.read().upper()
+
+# Before starting ---------------------------------------
+
+nbplayers = int(input("Nombre de joueurs :\n>> "))
+for i in range(nbplayers):
+  print('Joueur', i + 1, 'choisissez votre nom :')
+  players = players + [input('>> ')]
+
+if len(players) > 1:
+  againstrandom = int(
+      input("Jouer contre l'aléatoire? (1 = Oui | 0 = Non)\n>> "))
+
+if againstrandom == 1:
+  word = random.choice(file_content.split())
+  #print(word) # Test
+else:
+  host = input('Choisissez un hôte :\n>> ')
+  assert host in players, "L'hôte n'est pas dans la liste des joueurs"
+  players.remove(host)
+  word = getpass.getpass(host + ' choisissez un mot :\n>> ').upper()
+showingword = "-" * len(word)
+
+maxtries = int(input('Nombre de vies (8 : Défaut | <=0 : Challenge) :\n>> '))
+if maxtries <= 0:
+  maxtries = len(word)*2 // 3
+tries = maxtries
+
+# Game on ----------------------------------------------
+print()
+
+print('--', players, 'Vs.', host, '--')
+print('Il y a', len(word), 'lettres dans le mot')
+
+while game == 1 and proposition != word:
+  print()
+  print('--------------------------------------------------------------')
+  print()
+  print( 'Vies :', tries, str(tries * '/') + Fore.RED + str((maxtries - tries) * '/') + Style.RESET_ALL)
+  print('Mot :', showingword)
+  print('Lettres & mots déjà proposés :', alreadyused)
+  print()
+  print(players[turn], 'à toi de proposer ("--Skip" ou "--Takeback" pour passer) :')
+  proposition = input(">> ").upper()
+
+  if proposition == '--RM':  # Debug Remove
+    rm = input('Choisissez un élément à enlever :\n*> ')
+    if rm in alreadyused:
+      tries = tries + 1
+      turn = turn - 1
+      alreadyused.remove(rm)
+      print(Fore.LIGHTBLACK_EX + 'Vous avez retiré', str(rm) + Style.RESET_ALL)
+      print("Il vous reste maintenant", tries, "vies.")
+
+  elif proposition == '--SKIP':  # Debug Skip
+    turn = turn + 1
+    print('Vous passez votre tour.')
+
+  elif proposition == '--TAKEBACK':  # Debug Takeback/Reverse Skip
+    turn = turn - 1
+    print('Vous passez votre tour.')
+
+  elif len(proposition) == 0:  # Nothing proposed
+    print("Vous n'avez rien proposé, réessayez.")
+    print("Il vous reste toujours", tries, "vies.")
+
+  elif proposition in showingword or proposition in alreadyused:  # Already used
+    print('Déjà dit, réessayez.')
+    print("Il vous reste toujours", tries, "vies.")
+
+  elif proposition in word and len(proposition) == 1:  # Right letter
+    print(proposition, 'est bien dans le mot.')
+    print("Il vous reste toujours", tries, "vies.")
+    showingword = ''.join([l if l == proposition or showingword[i] != '-' else '-' for i, l in enumerate(word)])
+
+  elif proposition not in word and len(proposition) == 1:  # Wrong letter
+    tries = tries - 1
+    turn = turn + 1
+    print(proposition, "n'est pas dans le mot.")
+    print("Il vous reste", tries, "vies.")
+
+  elif proposition != word and len(proposition) > 1:  # Wrong word
+    tries = tries + 1
+    turn = turn + 1
+    print(proposition, "n'est pas le bon mot.")
+    print("Il vous reste", tries, "vies.")
+
+  if proposition != '--RM' and proposition != '--SKIP' and proposition != '--TAKEBACK' and proposition not in showingword and proposition not in alreadyused:
+    alreadyused.append(proposition)
+
+  if turn > len(players) - 1:
+    turn = 0
+  if turn < 0:
+    turn = len(players) - 1
+
+  if word == showingword or word == proposition:
+    game = 0
+    print()
+    print(Fore.GREEN + "-- Victoire des Devineurs", players, "--")
+    print('Vous avez trouvé le mot!\n>> ' + word)
+  if tries == 0:
+    game = 0
+    print()
+    print('Vies :', tries, str(tries * '/') + Fore.RED + str((maxtries - tries) * '/') + Style.RESET_ALL)
+    print()
+    print(Fore.LIGHTRED_EX + "-- Victoire de l'Hote", host, "--")
+    print("Le mot était", word)
